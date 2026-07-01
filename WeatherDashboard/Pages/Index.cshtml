@@ -1,0 +1,81 @@
+﻿@page
+@model WeatherDashboard.Pages.IndexModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sky &mdash; Weather Dashboard</title>
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/weather.css" />
+</head>
+<body data-condition="@Model.ConditionClass">
+
+    <div id="sky-layer"></div>
+
+    <div class="signature-badge" title="Made by Min">MPW</div>
+
+    <main class="page">
+        <form method="post" class="search-bar reveal">
+            <input type="text" name="CityInput" value="@Model.CityInput" placeholder="Search a city..." required autocomplete="off" />
+            <button type="submit">Search</button>
+        </form>
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <p class="error-message reveal">@Model.ErrorMessage</p>
+        }
+
+        @if (Model.CurrentWeather != null)
+        {
+            <section class="main-panel reveal" style="animation-delay:.08s">
+                <p class="location-label">@Model.CityName, @Model.CountryName</p>
+
+                <div class="temp-row">
+                    <span class="wx-icon big" data-code="@Model.CurrentWeather.WeatherCode" data-isday="@Model.CurrentWeather.IsDay"></span>
+                    <span class="temp-value">@Math.Round(Model.CurrentWeather.Temperature)&deg;</span>
+                </div>
+
+                <div class="stats-row">
+                    <span>HUMIDITY&nbsp; @Model.CurrentWeather.Humidity%</span>
+                    <span>WIND&nbsp; @Model.CurrentWeather.WindSpeed km/h</span>
+                </div>
+            </section>
+
+            @if (Model.HourlyForecast.Count > 0)
+            {
+                <section class="hourly-strip reveal" style="animation-delay:.12s">
+                    @foreach (var hour in Model.HourlyForecast)
+                    {
+                        <div class="hourly-card">
+                            <p class="hourly-time">@hour.Hour</p>
+                            <span class="wx-icon small" data-code="@hour.WeatherCode" data-isday="@hour.IsDay"></span>
+                            <p class="hourly-temp">@Math.Round(hour.Temperature)&deg;</p>
+                        </div>
+                    }
+                </section>
+            }
+
+            <section class="forecast-strip reveal" style="animation-delay:.18s">
+                @foreach (var day in Model.Forecast)
+                {
+                    <div class="forecast-card">
+                        <p class="forecast-day">@day.Day</p>
+                        <span class="wx-icon small" data-code="@day.WeatherCode" data-isday="1"></span>
+                        <p class="forecast-hi">@Math.Round(day.TempMax)&deg;</p>
+                        <p class="forecast-lo">@Math.Round(day.TempMin)&deg;</p>
+                    </div>
+                }
+            </section>
+        }
+    </main>
+
+    <script src="~/js/weather.js"></script>
+</body>
+</html>
