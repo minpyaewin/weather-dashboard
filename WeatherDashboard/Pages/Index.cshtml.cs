@@ -67,40 +67,48 @@ namespace WeatherDashboard.Pages
                 var weatherJson = await client.GetStringAsync(weatherUrl);
                 var weatherData = JsonSerializer.Deserialize<ForecastResponse>(weatherJson);
 
-                if (weatherData?.Current == null || weatherData.Daily == null || weatherData.Hourly == null)
+                if (weatherData?.Current == null)
                 {
-                    ErrorMessage = "Weather data is currently unavailable. Please try again.";
+                    ErrorMessage = "Current weather data is unavailable. Please try again.";
                     return;
                 }
+
+                if (weatherData.Daily == null)
+                {
+                    ErrorMessage = "Daily forecast data is unavailable. Please try again.";
+                    return;
+                }
+
+                bool hasHourly = weatherData.Hourly != null && weatherData.Hourly.Time.Count > 0;
 
                 CurrentWeather = weatherData.Current;
                 ConditionClass = GetConditionClass(weatherData.Current.WeatherCode, weatherData.Current.IsDay == 1);
 
                 // ---- Build next-6-hours forecast ----
-                // Find the first hourly entry that is at or after right now
-                DateTime now = DateTime.Now;
-                int startIndex = weatherData.Hourly.Time.FindIndex(t => DateTime.Parse(t) >= now);
-                if (startIndex == -1) startIndex = 0;
-
-                int hoursToShow = Math.Min(6, weatherData.Hourly.Time.Count - startIndex);
-                for (int i = startIndex; i < startIndex + hoursToShow; i++)
+                if (hasHourly)
                 {
-                    DateTime hourTime = DateTime.Parse(weatherData.Hourly.Time[i]);
+                    DateTime cityNow = DateTime.Parse(weatherData.Current.Time);
+                    int hourlyStart = weatherData.Hourly!.Time.FindIndex(t => DateTime.Parse(t) > cityNow);
+                    if (hourlyStart == -1) hourlyStart = 0;
 
-                    HourlyForecast.Add(new HourlyForecastItem
+                    int hourlyCount = Math.Min(6, weatherData.Hourly.Time.Count - hourlyStart);
+                    for (int i = hourlyStart; i < hourlyStart + hourlyCount; i++)
                     {
-                        Hour = hourTime.ToString("h tt"), // e.g. "3 PM"
-                        Temperature = weatherData.Hourly.Temperature[i],
-                        WeatherCode = weatherData.Hourly.WeatherCode[i],
-                        IsDay = weatherData.Hourly.IsDay[i]
-                    });
+                        DateTime hourTime = DateTime.Parse(weatherData.Hourly.Time[i]);
+                        HourlyForecast.Add(new HourlyForecastItem
+                        {
+                            Hour = hourTime.ToString("h tt"),
+                            Temperature = weatherData.Hourly.Temperature[i],
+                            WeatherCode = weatherData.Hourly.WeatherCode[i],
+                            IsDay = weatherData.Hourly.IsDay[i]
+                        });
+                    }
                 }
 
                 // ---- Build 5-day forecast ----
                 for (int i = 0; i < weatherData.Daily.Time.Count; i++)
                 {
                     DateTime date = DateTime.Parse(weatherData.Daily.Time[i]);
-
                     Forecast.Add(new DailyForecastItem
                     {
                         Day = date.ToString("ddd, MMM d"),

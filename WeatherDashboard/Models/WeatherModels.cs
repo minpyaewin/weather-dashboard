@@ -39,6 +39,9 @@ namespace WeatherDashboard.Models
 
     public class CurrentWeather
     {
+        [JsonPropertyName("time")]
+        public string Time { get; set; } = string.Empty; // current time in city's timezone
+
         [JsonPropertyName("temperature_2m")]
         public double Temperature { get; set; }
 
@@ -102,4 +105,6 @@ namespace WeatherDashboard.Models
         public int WeatherCode { get; set; }
         public int IsDay { get; set; }
     }
+
+
 }
